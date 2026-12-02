@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ARYO TAMAS | تماس صوتی آنلاین</title>
+    
+    <!-- بارگذاری فونت وزیرمتن به صورت غیرمسدودکننده -->
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet" media="print" onload="this.media='all'" />
+    
+    <!-- کتابخانه Tailwind CSS با فال‌بک سریع -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- کتابخانه PeerJS با چند منبع جایگزین برای اینترنت ایران -->
+    <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" onerror="loadFallbackPeerJS()"></script>
+    <script>
+        function loadFallbackPeerJS() {
+            var s = document.createElement('script');
+            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js';
+            document.head.appendChild(s);
+        }
+    </script>
+
+    <style>
+        /* استایل‌های پایه و فال‌بک کامل برای زمانی که Tailwind در اینترنت کند دیر لود می‌شود */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Vazirmatn', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(145deg, #ff5e00 0%, #ff8800 45%, #fff5eb 100%);
+            color: #ffffff;
+        }
+
+        /* افکت شیشه‌ای (Glassmorphism) */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1.5px solid rgba(255, 255, 255, 0.45);
+            box-shadow: 0 12px 32px rgba(204, 68, 0, 0.22);
+            border-radius: 1.75rem;
+        }
+
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.28);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 1.25rem;
+            transition: transform 0.15s ease, background 0.2s ease;
+            cursor: pointer;
+        }
+
+        .glass-btn:active {
+            transform: scale(0.95);
+            background: rgba(255, 255, 255, 0.42);
+        }
+
+        .glass-input {
+            background: rgba(255, 255, 255, 0.92);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            color: #c2410c;
+            border-radius: 1.25rem;
+        }
+
+        /* انیمیشن پالس تماس */
+        @keyframes pulseRing {
+            0% { transform: scale(0.92); opacity: 0.8; }
+            70% { transform: scale(1.25); opacity: 0; }
+            100% { transform: scale(1.25); opacity: 0; }
+        }
+        .pulse-ring {
+            animation: pulseRing 1.8s infinite ease-out;
+        }
+
+        /* مخفی‌سازی پیش‌فرض لایه‌های هشدار */
+        .overlay-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            text-align: center;
+            background: linear-gradient(160deg, #ea580c 0%, #fb923c 100%);
+        }
+
+        /* قفل خودکار در حالت افقی با CSS خالص (حتی اگر JS کند باشد) */
+        @media screen and (orientation: landscape) and (max-height: 600px) {
+            #orientation-lock {
+                display: flex !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ۱. صفحه اسپلش اسکرین (Splash Screen) -->
+    <div id="splash-screen" style="position:fixed; inset:0; z-index:9000; background:linear-gradient(145deg, #ff5500, #ff8c00); display:flex; flex-direction:column; align-items:center; justify-content:center; transition: opacity 0.4s ease;">
+        <div class="glass-card" style="width:6.5rem; height:6.5rem; display:flex; align-items:center; justify-content:center; margin-bottom:1.25rem; border-radius:2rem;">
+            <!-- آیکون SVG داخلی بدون وابستگی به اینترنت -->
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+            </svg>
+        </div>
+        <h1 style="font-size:1.85rem; font-weight:900; letter-spacing:1px; margin:0; text-shadow:0 2px 10px rgba(0,0,0,0.15);">ARYO TAMAS</h1>
+        <p style="font-size:0.9rem; opacity:0.9; margin-top:0.5rem;">تماس صوتی شفاف و رایگان</p>
+        <div style="margin-top:2rem; width:2.2rem; height:2.2rem; border:3px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:spin 0.8s linear infinite;"></div>
+        <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
+    </div>
+
+    <!-- ۲. صفحه اخطار قطعی اینترنت -->
+    <div id="offline-lock" class="overlay-screen">
+        <div class="glass-card" style="padding:2rem; max-width:22rem; width:100%;">
+            <div style="width:4.5rem; height:4.5rem; margin:0 auto 1rem; background:rgba(255,255,255,0.25); border-radius:50%; display:flex; align-items:center; justify-content:center;">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                    <path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"></path>
+                    <path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"></path>
+                    <path d="M10.71 5.05A16 16 0 0 1 22.58 9"></path>
+                    <path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"></path>
+                    <path d="M8.53 16.11a6 6 0 0 1 6.95 0"></path>
+                    <line x1="12" y1="20" x2="12.01" y2="20"></line>
+                </svg>
+            </div>
+            <h2 style="font-size:1.35rem; font-weight:800; margin-bottom:0.5rem;">اتصال اینترنت قطع است!</h2>
+            <p style="font-size:0.9rem; line-height:1.6; opacity:0.95; margin-bottom:1.5rem;">برای استفاده از ARYO TAMAS لطفاً اینترنت موبایل یا وای‌فای خود را روشن کنید.</p>
+            <button onclick="checkNetworkManual()" class="glass-btn" style="width:100%; padding:0.85rem; font-weight:700; color:#fff; font-size:1rem;">بررسی مجدد اتصال</button>
+        </div>
+    </div>
+
+    <!-- ۳. صفحه اخطار حالت افقی (Landscape) -->
+    <div id="orientation-lock" class="overlay-screen">
+        <div class="glass-card" style="padding:2rem; max-width:22rem; width:100%;">
+            <div style="width:4.5rem; height:4.5rem; margin:0 auto 1rem; background:rgba(255,255,255,0.25); border-radius:50%; display:flex; align-items:center; justify-content:center;">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
+                    <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                </svg>
+            </div>
+            <h2 style="font-size:1.3rem; font-weight:800; margin-bottom:0.5rem;">گوشی را عمودی نگه دارید</h2>
+            <p style="font-size:0.9rem; line-height:1.6; opacity:0.95;">برنامه ARYO TAMAS فقط در حالت عمودی (Portrait) قابل استفاده است.</p>
+        </div>
+    </div>
+
+    <!-- ۴. بدنه اصلی برنامه (Mobile-First) -->
+    <main id="app-container" style="width:100%; height:100dvh; max-width:480px; margin:0 auto; padding:1rem; display:flex; flex-direction:column; justify-content:space-between; gap:0.75rem;">
+        
+        <!-- هدر برنامه -->
+        <header class="glass-card" style="padding:0.9rem 1.25rem; display:flex; align-items:center; justify-content:space-between;">
+            <div style="display:flex; align-items:center; gap:0.65rem;">
+                <div style="width:2.5rem; height:2.5rem; background:#ffffff; color:#ff5e00; border-radius:0.9rem; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:1.1rem; box-shadow:0 4px 12px rgba(0,0,0,0.1);">
+                    AT
+                </div>
+                <div>
+                    <h1 style="font-size:1.15rem; font-weight:900; margin:0; line-height:1.2;">ARYO TAMAS</h1>
+                    <div style="display:flex; align-items:center; gap:0.35rem; margin-top:0.15rem;">
+                        <span id="status-dot" style="width:8px; height:8px; border-radius:50%; background:#fde047; display:inline-block;"></span>
+                        <span id="status-text" style="font-size:0.75rem; opacity:0.95;">در حال اتصال به شبکه...</span>
+                    </div>
+                </div>
+            </div>
+            <button onclick="reconnectServer()" title="اتصال مجدد" class="glass-btn" style="width:2.5rem; height:2.5rem; display:flex; align-items:center; justify-content:center; color:#fff;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 4 23 10 17 10"></polyline>
+                    <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+            </button>
+        </header>
+
+        <!-- کارت نمایش آیدی ثابت و دائمی کاربر -->
+        <section class="glass-card" style="padding:1.2rem; text-align:center;">
+            <span style="font-size:0.8rem; background:rgba(255,255,255,0.25); padding:0.25rem 0.85rem; border-radius:999px; font-weight:600;">شناسه ثابت و دائمی شما</span>
+            <div style="margin:0.85rem 0; display:flex; align-items:center; justify-content:center; gap:0.6rem;">
+                <div id="my-peer-id" dir="ltr" style="font-size:1.75rem; font-weight:900; letter-spacing:1.5px; background:rgba(255,255,255,0.95); color:#ea580c; padding:0.5rem 1.25rem; border-radius:1.1rem; box-shadow:inset 0 2px 6px rgba(0,0,0,0.08);">
+                    aryo------
+                </div>
+                <button onclick="copyMyId()" class="glass-btn" style="padding:0.75rem; color:#fff; display:flex; align-items:center; justify-content:center;" aria-label="کپی شناسه">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                    </svg>
+                </button>
+            </div>
+            <p style="font-size:0.75rem; opacity:0.9; margin:0;">این شناسه مانند شماره تلفن تا ابد روی دستگاه شما ثابت است.</p>
+        </section>
+
+        <!-- بخش شماره‌گیری و برقراری تماس -->
+        <section class="glass-card" style="padding:1.25rem; flex:1; display:flex; flex-direction:column; justify-content:center; gap:1rem;">
+            <div style="text-align:center;">
+                <label for="target-number" style="display:block; font-size:0.95rem; font-weight:700; margin-bottom:0.6rem;">شماره عددی مخاطب را وارد کنید</label>
+                
+                <!-- کادر ورودی ترکیب ثابت aryo + عدد -->
+                <div dir="ltr" class="glass-input" style="display:flex; align-items:center; padding:0.35rem 0.85rem; box-shadow:0 6px 20px rgba(0,0,0,0.1);">
+                    <span style="font-size:1.5rem; font-weight:900; color:#ff5e00; padding-right:0.35rem; border-right:2px solid #fed7aa;">aryo</span>
+                    <input id="target-number" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="123456" 
+                        style="width:100%; border:none; outline:none; background:transparent; font-size:1.6rem; font-weight:800; color:#9a3412; padding:0.4rem 0.6rem; letter-spacing:2px; font-family:inherit;">
+                    <button onclick="clearInput()" style="background:none; border:none; color:#fb923c; padding:0.3rem; cursor:pointer;" aria-label="پاک کردن">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- صفحه کلید عددی لمسی بزرگ برای موبایل -->
+            <div dir="ltr" style="display:grid; grid-template-columns:repeat(3, 1fr); gap:0.55rem;">
+                <button onclick="appendDigit('1')" class="glass-btn" style="padding:0.75rem; font-size:1.35rem; font-weight:800; color:#fff;">1</button>
+                <button onclick="appendDigit('2')" class="glass-btn" style="padding:0.75rem; font-size:1.35rem; font-weight:800; color:#fff;">2</button>
+                <button onclick="appendDigit('3')" class="glass-btn" style="padding:0.75rem; font-size:1.35rem; font-weight:800; color:#fff;">3</button>
+                <button onclick="appendDigit('4')" class="glass-btn" style="padding:0.75rem; font-size:1.35rem; font-weight:800; color:#fff;">4</button>
+                <button onclick="appendDigit('5')" class="glass-btn" style="padding:0.75rem; font-size:1.35rem; font-weight:800; color:#fff;">5</button>
+                <button onclick="appendDigit('6')" class="glass-btn" style="padding:0.75rem; font-size:1.35rem; font-weight:800; color:#fff;">6</button>
+                <button onclick="appendDigit('7')" class="glass-btn" style="padding:0.75rem; font-size:1.35rem; font-weight:800; color:#fff;">7</button>
+                <button onclick="appendDigit('8')" class="glass-btn" style="padding:0.75rem; font-size:1.35rem; font-weight:800; color:#fff;">8</button>
+                <button onclick="appendDigit('9')" class="glass-btn" style="padding:0.75rem; font-size:1.35rem; font-weight:800; color:#fff;">9</button>
+                <button onclick="pasteNumber()" class="glass-btn" style="padding:0.75rem; font-size:0.85rem; font-weight:700; color:#fff;">چسباندن</button>
+                <button onclick="appendDigit('0')" class="glass-btn" style="padding:0.75rem; font-size:1.35rem; font-weight:800; color:#fff;">0</button>
+                <button onclick="backspaceDigit()" class="glass-btn" style="padding:0.75rem; display:flex; align-items:center; justify-content:center; color:#fff;">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"></path>
+                        <line x1="18" y1="9" x2="12" y2="15"></line>
+                        <line x1="12" y1="9" x2="18" y2="15"></line>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- دکمه بزرگ برقراری تماس -->
+            <button id="call-btn" onclick="startCall()" style="width:100%; padding:1rem; background:#ffffff; color:#ea580c; border:none; border-radius:1.35rem; font-size:1.15rem; font-weight:900; display:flex; align-items:center; justify-content:center; gap:0.6rem; box-shadow:0 10px 25px rgba(154, 52, 18, 0.25); cursor:pointer; transition:transform 0.15s;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                </svg>
+                <span>شروع تماس صوتی</span>
+            </button>
+        </section>
+    </main>
+
+    <!-- ۵. مودال تماس در حال انجام (Active Call) -->
+    <div id="active-call-modal" style="position:fixed; inset:0; z-index:8000; background:linear-gradient(160deg, #ea580c 0%, #ff7b00 100%); display:none; flex-direction:column; align-items:center; justify-content:space-between; padding:2.5rem 1.5rem;">
+        <div style="text-align:center; margin-top:1rem;">
+            <span id="call-state-badge" style="background:rgba(255,255,255,0.25); padding:0.35rem 1rem; border-radius:999px; font-size:0.85rem; font-weight:700;">در حال برقراری ارتباط...</span>
+            <h2 id="remote-peer-display" dir="ltr" style="font-size:2.1rem; font-weight:900; margin:1rem 0 0.25rem;">aryo------</h2>
+            <p id="call-timer" style="font-size:1.2rem; font-weight:700; opacity:0.9;">00:00</p>
+        </div>
+
+        <!-- آواتار انیمیشنی وسط صفحه -->
+        <div style="position:relative; width:8.5rem; height:8.5rem; display:flex; align-items:center; justify-content:center;">
+            <div class="pulse-ring" style="position:absolute; inset:0; border-radius:50%; background:rgba(255,255,255,0.35);"></div>
+            <div class="glass-card" style="width:7rem; height:7rem; border-radius:50%; display:flex; align-items:center; justify-content:center; z-index:2;">
+                <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+            </div>
+        </div>
+
+        <!-- دکمه‌های کنترل تماس -->
+        <div style="display:flex; align-items:center; justify-content:center; gap:1.5rem; margin-bottom:1.5rem;">
+            <button id="mute-btn" onclick="toggleMute()" class="glass-btn" style="width:4.2rem; height:4.2rem; border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff;">
+                <svg id="mic-on-icon" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+                    <line x1="12" y1="19" x2="12" y2="23"></line>
+                    <line x1="8" y1="23" x2="16" y2="23"></line>
+                </svg>
+                <svg id="mic-off-icon" style="display:none;" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                    <path d="M9 9v3a3 3 0 0 0 5.12 2.12M15 9.34V4a3 3 0 0 0-5.94-.6"></path>
+                    <path d="M17 16.95A7 7 0 0 1 5 12v-2m14 0v2a7 7 0 0 1-.11 1.23"></path>
+                    <line x1="12" y1="19" x2="12" y2="23"></line>
+                    <line x1="8" y1="23" x2="16" y2="23"></line>
+                </svg>
+            </button>
+
+            <button onclick="endCall()" style="width:4.8rem; height:4.8rem; border-radius:50%; background:#ef4444; border:3px solid rgba(255,255,255,0.6); color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 10px 25px rgba(239,68,68,0.45); cursor:pointer;">
+                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(135deg);">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- ۶. مودال تماس ورودی (Incoming Call) -->
+    <div id="incoming-call-modal" style="position:fixed; inset:0; z-index:8500; background:rgba(154, 52, 18, 0.85); backdrop-filter:blur(14px); display:none; flex-direction:column; align-items:center; justify-content:center; padding:1.5rem;">
+        <div class="glass-card" style="width:100%; max-width:22rem; padding:2rem; text-align:center;">
+            <span style="background:#fff; color:#ea580c; padding:0.3rem 0.9rem; border-radius:999px; font-size:0.8rem; font-weight:800;">تماس صوتی ورودی</span>
+            <h3 id="caller-id-display" dir="ltr" style="font-size:1.9rem; font-weight:900; margin:1.25rem 0 0.5rem;">aryo------</h3>
+            <p style="font-size:0.9rem; opacity:0.9; margin-bottom:2rem;">در حال تماس با شما...</p>
+            
+            <div style="display:flex; justify-content:space-around; gap:1rem;">
+                <button onclick="rejectIncomingCall()" style="flex:1; padding:0.9rem; border-radius:1.2rem; background:#ef4444; border:none; color:#fff; font-weight:800; font-size:1rem; cursor:pointer;">رد تماس</button>
+                <button onclick="acceptIncomingCall()" style="flex:1; padding:0.9rem; border-radius:1.2rem; background:#22c55e; border:none; color:#fff; font-weight:800; font-size:1rem; cursor:pointer;">پاسخ</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ۷. پیام نوتیفیکیشن داخلی (Toast) -->
+    <div id="toast-box" style="position:fixed; bottom:1.5rem; left:50%; transform:translateX(-50%); z-index:9500; background:rgba(255,255,255,0.95); color:#c2410c; padding:0.75rem 1.35rem; border-radius:999px; font-weight:700; font-size:0.88rem; box-shadow:0 8px 24px rgba(0,0,0,0.2); display:none; white-space:nowrap;"></div>
+
+    <!-- تگ صوتی مخفی برای پخش صدای مخاطب -->
+    <audio id="remote-audio" autoplay playsinline></audio>
+
+    <script>
+        // کلید ذخیره‌سازی شناسه دائمی در حافظه دستگاه
+        const STORAGE_KEY = 'aryo_tamas_permanent_uid_v1';
+        let peer = null;
+        let myPermanentId = '';
+        let currentCall = null;
+        let incomingCallObj = null;
+        let localStream = null;
+        let isMuted = false;
+        let timerInterval = null;
+        let secondsElapsed = 0;
+        let audioCtx = null;
+        let ringInterval = null;
+
+        // ۱. مدیریت اسپلش اسکرین (بدون معطلی و کاملاً تضمینی)
+        window.addEventListener('DOMContentLoaded', () => {
+            myPermanentId = getOrCreatePermanentId();
+            document.getElementById('my-peer-id').textContent = myPermanentId;
+
+            checkEnvironmentLocks();
+
+            // مخفی کردن اسپلش اسکرین بعد از 1.4 ثانیه
+            setTimeout(() => {
+                const splash = document.getElementById('splash-screen');
+                if (splash) {
+                    splash.style.opacity = '0';
+                    setTimeout(() => { splash.style.display = 'none'; }, 400);
+                }
+            }, 1400);
+
+            // شروع اتصال PeerJS پس از اطمینان از لود شدن کتابخانه
+            waitForPeerAndInit();
+        });
+
+        // ۲. تولید و تثبیت شناسه یکتا و دائمی (aryo + 6 رقم منحصر‌به‌فرد)
+        function getOrCreatePermanentId() {
+            let savedId = localStorage.getItem(STORAGE_KEY);
+            if (savedId && /^aryo\d{6}$/.test(savedId)) {
+                return savedId;
+            }
+            // ترکیب زمان دقیق و عدد تصادفی امن برای جلوگیری از تکراری شدن شناسه دو کاربر
+            const array = new Uint32Array(1);
+            window.crypto.getRandomValues(array);
+            const timePart = Date.now().toString().slice(-3);
+            const randPart = (array[0] % 900 + 100).toString();
+            const newId = 'aryo' + timePart + randPart;
+            localStorage.setItem(STORAGE_KEY, newId);
+            return newId;
+        }
+
+        // ۳. بررسی وضعیت اینترنت و حالت عمودی بودن صفحه
+        function checkEnvironmentLocks() {
+            const offlineLock = document.getElementById('offline-lock');
+            const orientationLock = document.getElementById('orientation-lock');
+
+            if (!navigator.onLine) {
+                offlineLock.style.display = 'flex';
+            } else {
+                offlineLock.style.display = 'none';
+            }
+
+            // بررسی افقی بودن صفحه
+            if (window.innerWidth > window.innerHeight && window.innerWidth < 900) {
+                orientationLock.style.display = 'flex';
+            } else {
+                orientationLock.style.display = 'none';
+            }
+        }
+
+        window.addEventListener('online', () => {
+            checkEnvironmentLocks();
+            showToast('اتصال اینترنت برقرار شد');
+            if (!peer || peer.destroyed || peer.disconnected) {
+                initPeerConnection();
+            }
+        });
+
+        window.addEventListener('offline', () => {
+            checkEnvironmentLocks();
+            endCall();
+        });
+
+        window.addEventListener('resize', checkEnvironmentLocks);
+        window.addEventListener('orientationchange', checkEnvironmentLocks);
+
+        function checkNetworkManual() {
+            checkEnvironmentLocks();
+            if (navigator.onLine) {
+                showToast('اینترنت متصل است');
+                initPeerConnection();
+            } else {
+                showToast('هنوز اینترنت متصل نیست!');
+            }
+        }
+
+        // ۴. انتظار برای بارگذاری کتابخانه PeerJS و اتصال
+        function waitForPeerAndInit(attempts = 0) {
+            if (typeof Peer !== 'undefined') {
+                initPeerConnection();
+            } else if (attempts < 25) {
+                setTimeout(() => waitForPeerAndInit(attempts + 1), 300);
+            } else {
+                setConnectionStatus(false, 'خطا در بارگذاری موتور تماس - صفحه را رفرش کنید');
+            }
+        }
+
+        // ۵. راه‌اندازی PeerJS با سرورهای باز و سازگار با اینترنت ایران
+        function initPeerConnection() {
+            if (!navigator.onLine) return;
+
+            if (peer && !peer.destroyed) {
+                peer.destroy();
+            }
+
+            setConnectionStatus(false, 'در حال اتصال به سرور...');
+
+            peer = new Peer(myPermanentId, {
+                debug: 1,
+                secure: true,
+                config: {
+                    iceTransportPolicy: 'all',
+                    iceCandidatePoolSize: 10,
+                    iceServers: [
+                        // سرورهای STUN باز و بدون تحریم در ایران
+                        { urls: 'stun:stun.cloudflare.com:3478' },
+                        { urls: 'stun:stun.nextcloud.com:443' },
+                        { urls: 'stun:stun.sipgate.net:3478' },
+                        { urls: 'stun:stun.freeswitch.org:3478' },
+                        // سرورهای TURN روی پورت 80 و 443 TCP برای عبور از محدودیت‌های NAT اپراتورهای همراه ایران
+                        {
+                            urls: [
+                                'turn:openrelay.metered.ca:80',
+                                'turn:openrelay.metered.ca:443',
+                                'turn:openrelay.metered.ca:443?transport=tcp'
+                            ],
+                            username: 'openrelayproject',
+                            credential: 'openrelayproject'
+                        },
+                        {
+                            urls: [
+                                'turn:global.relay.metered.ca:80',
+                                'turn:global.relay.metered.ca:443',
+                                'turn:global.relay.metered.ca:443?transport=tcp'
+                            ],
+                            username: 'e8dd65b92f62d3e36cafe521',
+                            credential: 'uWdWNmkhvyqTEAcO'
+                        }
+                    ]
+                }
+            });
+
+            peer.on('open', () => {
+                setConnectionStatus(true, 'آنلاین و آماده تماس');
+            });
+
+            peer.on('call', (call) => {
+                if (currentCall) {
+                    call.close();
+                    return;
+                }
+                incomingCallObj = call;
+                document.getElementById('caller-id-display').textContent = call.peer;
+                document.getElementById('incoming-call-modal').style.display = 'flex';
+                startRingtone(true);
+            });
+
+            peer.on('disconnected', () => {
+                setConnectionStatus(false, 'قطع موقت - تلاش مجدد...');
+                setTimeout(() => {
+                    if (peer && !peer.destroyed && navigator.onLine) {
+                        peer.reconnect();
+                    }
+                }, 2000);
+            });
+
+            peer.on('error', (err) => {
+                if (err.type === 'peer-unavailable') {
+                    showToast('کاربر مورد نظر آنلاین نیست یا شماره اشتباه است');
+                    endCall();
+                } else if (err.type === 'unavailable-id') {
+                    localStorage.removeItem(STORAGE_KEY);
+                    myPermanentId = getOrCreatePermanentId();
+                    document.getElementById('my-peer-id').textContent = myPermanentId;
+                    initPeerConnection();
+                } else {
+                    setConnectionStatus(false, 'تلاش برای اتصال مجدد...');
+                    setTimeout(initPeerConnection, 3500);
+                }
+            });
+        }
+
+        function reconnectServer() {
+            showToast('در حال تازه‌سازی اتصال...');
+            initPeerConnection();
+        }
+
+        function setConnectionStatus(isOnline, text) {
+            const dot = document.getElementById('status-dot');
+            const label = document.getElementById('status-text');
+            dot.style.background = isOnline ? '#4ade80' : '#fde047';
+            label.textContent = text;
+        }
+
+        // ۶. توابع صفحه کلید و مدیریت ورودی
+        function appendDigit(digit) {
+            const input = document.getElementById('target-number');
+            if (input.value.length < 8) {
+                input.value += digit;
+            }
+        }
+
+        function backspaceDigit() {
+            const input = document.getElementById('target-number');
+            input.value = input.value.slice(0, -1);
+        }
+
+        function clearInput() {
+            document.getElementById('target-number').value = '';
+        }
+
+        async function pasteNumber() {
+            try {
+                const text = await navigator.clipboard.readText();
+                const digits = text.replace(/\D/g, '').slice(0, 8);
+                if (digits) {
+                    document.getElementById('target-number').value = digits;
+                } else {
+                    showToast('عددی در حافظه کلیپ‌بورد نیست');
+                }
+            } catch (e) {
+                showToast('لطفاً شماره را به صورت دستی وارد یا Paste کنید');
+            }
+        }
+
+        function copyMyId() {
+            const textArea = document.createElement('textarea');
+            textArea.value = myPermanentId;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+            showToast('شناسه شما کپی شد: ' + myPermanentId);
+        }
+
+        // ۷. برقراری تماس صوتی خروجی
+        async function startCall() {
+            const targetDigits = document.getElementById('target-number').value.replace(/\D/g, '');
+            if (!targetDigits || targetDigits.length < 4) {
+                showToast('لطفاً بخش عددی شناسه مخاطب را وارد کنید');
+                return;
+            }
+
+            const targetFullId = 'aryo' + targetDigits;
+            if (targetFullId === myPermanentId) {
+                showToast('نمی‌توانید با شماره خودتان تماس بگیرید!');
+                return;
+            }
+
+            if (!peer || !peer.open) {
+                showToast('هنوز به سرور متصل نشده‌اید، چند لحظه صبر کنید');
+                return;
+            }
+
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    },
+                    video: false
+                });
+
+                document.getElementById('remote-peer-display').textContent = targetFullId;
+                document.getElementById('call-state-badge').textContent = 'در حال زنگ خوردن...';
+                document.getElementById('call-timer').textContent = '00:00';
+                document.getElementById('active-call-modal').style.display = 'flex';
+                startRingtone(false);
+
+                const call = peer.call(targetFullId, localStream);
+                setupCallEvents(call);
+            } catch (err) {
+                showToast('دسترسی به میکروفون داده نشد! مجوز میکروفون را فعال کنید.');
+            }
+        }
+
+        // ۸. پاسخ به تماس ورودی
+        async function acceptIncomingCall() {
+            stopRingtone();
+            document.getElementById('incoming-call-modal').style.display = 'none';
+
+            if (!incomingCallObj) return;
+
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({
+                    audio: {
+                        echoCancellation: true,
+                        noiseSuppression: true,
+                        autoGainControl: true
+                    },
+                    video: false
+                });
+
+                document.getElementById('remote-peer-display').textContent = incomingCallObj.peer;
+                document.getElementById('call-state-badge').textContent = 'در حال مکالمه';
+                document.getElementById('active-call-modal').style.display = 'flex';
+
+                incomingCallObj.answer(localStream);
+                setupCallEvents(incomingCallObj);
+                incomingCallObj = null;
+            } catch (err) {
+                showToast('خطا در دسترسی به میکروفون');
+                rejectIncomingCall();
+            }
+        }
+
+        function rejectIncomingCall() {
+            stopRingtone();
+            if (incomingCallObj) {
+                incomingCallObj.close();
+                incomingCallObj = null;
+            }
+            document.getElementById('incoming-call-modal').style.display = 'none';
+        }
+
+        // ۹. مدیریت رویدادهای جریان صدا و تایمر مکالمه
+        function setupCallEvents(call) {
+            currentCall = call;
+
+            call.on('stream', (remoteStream) => {
+                stopRingtone();
+                document.getElementById('call-state-badge').textContent = 'متصل شد - در حال مکالمه';
+                const audioEl = document.getElementById('remote-audio');
+                audioEl.srcObject = remoteStream;
+                audioEl.play().catch(() => {});
+                startCallTimer();
+            });
+
+            call.on('close', () => {
+                showToast('تماس پایان یافت');
+                endCall();
+            });
+
+            call.on('error', () => {
+                showToast('خطا در ارتباط صوتی');
+                endCall();
+            });
+        }
+
+        function toggleMute() {
+            if (!localStream) return;
+            isMuted = !isMuted;
+            localStream.getAudioTracks().forEach(track => {
+                track.enabled = !isMuted;
+            });
+            document.getElementById('mic-on-icon').style.display = isMuted ? 'none' : 'block';
+            document.getElementById('mic-off-icon').style.display = isMuted ? 'block' : 'none';
+            document.getElementById('mute-btn').style.background = isMuted ? '#ef4444' : 'rgba(255, 255, 255, 0.28)';
+        }
+
+        function endCall() {
+            stopRingtone();
+            stopCallTimer();
+
+            if (currentCall) {
+                currentCall.close();
+                currentCall = null;
+            }
+            if (incomingCallObj) {
+                incomingCallObj.close();
+                incomingCallObj = null;
+            }
+            if (localStream) {
+                localStream.getTracks().forEach(track => track.stop());
+                localStream = null;
+            }
+
+            isMuted = false;
+            document.getElementById('mic-on-icon').style.display = 'block';
+            document.getElementById('mic-off-icon').style.display = 'none';
+            document.getElementById('mute-btn').style.background = 'rgba(255, 255, 255, 0.28)';
+            document.getElementById('active-call-modal').style.display = 'none';
+            document.getElementById('incoming-call-modal').style.display = 'none';
+        }
+
+        function startCallTimer() {
+            stopCallTimer();
+            secondsElapsed = 0;
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+                const secs = String(secondsElapsed % 60).padStart(2, '0');
+                document.getElementById('call-timer').textContent = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function stopCallTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        // ۱۰. تولید صدای بوق و زنگ داخلی با Web Audio API (بدون نیاز به فایل صوتی خارجی)
+        function startRingtone(isIncoming) {
+            stopRingtone();
+            try {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const playBeep = () => {
+                    if (!audioCtx) return;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(isIncoming ? 520 : 425, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + (isIncoming ? 0.6 : 0.9));
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + (isIncoming ? 0.6 : 0.9));
+                };
+                playBeep();
+                ringInterval = setInterval(playBeep, isIncoming ? 1400 : 2500);
+            } catch (e) {}
+        }
+
+        function stopRingtone() {
+            if (ringInterval) {
+                clearInterval(ringInterval);
+                ringInterval = null;
+            }
+            if (audioCtx) {
+                audioCtx.close().catch(() => {});
+                audioCtx = null;
+            }
+        }
+
+        // ۱۱. نمایش پیام‌های کوتاه روی صفحه
+        let toastTimeout = null;
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            box.textContent = msg;
+            box.style.display = 'block';
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                box.style.display = 'none';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
